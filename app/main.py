@@ -37,12 +37,17 @@ async def autocomplete(text: str = Query(min_length=2)):
         "limit": 5,
         "format": "json",
     }
-    async with httpx.AsyncClient() as client:
-        resp = await client.get(
-            "https://api.geoapify.com/v1/geocode/autocomplete", params=params
-        )
-        resp.raise_for_status()
-        data = resp.json()
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(
+                "https://api.geoapify.com/v1/geocode/autocomplete", params=params
+            )
+            resp.raise_for_status()
+            data = resp.json()
+    except httpx.HTTPStatusError as e:
+        raise HTTPException(502, f"Geocoding API error: {e.response.status_code}")
+    except httpx.RequestError as e:
+        raise HTTPException(502, f"Geocoding API unreachable: {e}")
     return [
         {"formatted": r.get("formatted", ""), "lat": r["lat"], "lon": r["lon"]}
         for r in data.get("results", [])
