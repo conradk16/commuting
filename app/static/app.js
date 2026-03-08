@@ -5,14 +5,6 @@ const baseTiles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.pn
     maxZoom: 19,
 }).addTo(map);
 
-const transitOverlay = L.tileLayer("https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenRailwayMap",
-    maxZoom: 19,
-    opacity: 0.5,
-}).addTo(map);
-
-L.control.layers(null, { "Rail/Subway lines": transitOverlay }).addTo(map);
-
 let resultsLayer = L.layerGroup().addTo(map);
 
 const form = document.getElementById("destinations-form");
@@ -31,27 +23,26 @@ setupAutocomplete(destList.querySelector(".address-input"));
 
 // Close all autocomplete dropdowns when clicking outside
 document.addEventListener("click", (e) => {
-    if (!e.target.closest(".autocomplete-wrapper")) {
-        document.querySelectorAll(".autocomplete-list").forEach((el) => el.remove());
+    if (!e.target.closest(".autocomplete-wrapper") && !e.target.closest(".autocomplete-list")) {
+        removeDropdown();
     }
 });
 
 function setupAutocomplete(input) {
     let debounceTimer = null;
-    const wrapper = input.closest(".autocomplete-wrapper");
 
     input.addEventListener("input", () => {
         clearTimeout(debounceTimer);
         const query = input.value.trim();
         if (query.length < 2) {
-            removeDropdown(wrapper);
+            removeDropdown();
             return;
         }
-        debounceTimer = setTimeout(() => fetchSuggestions(query, input, wrapper), 300);
+        debounceTimer = setTimeout(() => fetchSuggestions(query, input), 300);
     });
 
     input.addEventListener("keydown", (e) => {
-        const list = wrapper.querySelector(".autocomplete-list");
+        const list = document.querySelector(".autocomplete-list");
         if (!list) return;
         const items = list.querySelectorAll("li");
         const active = list.querySelector(".active");
@@ -69,40 +60,49 @@ function setupAutocomplete(input) {
             e.preventDefault();
             active.click();
         } else if (e.key === "Escape") {
-            removeDropdown(wrapper);
+            removeDropdown();
         }
     });
 }
 
-async function fetchSuggestions(query, input, wrapper) {
+async function fetchSuggestions(query, input) {
     try {
         const resp = await fetch(`/api/autocomplete?text=${encodeURIComponent(query)}`);
-        if (!resp.ok) return;
+        if (!resp.ok) {
+            console.error("Autocomplete error:", resp.status, await resp.text());
+            return;
+        }
         const results = await resp.json();
-        renderDropdown(results, input, wrapper);
-    } catch {}
+        renderDropdown(results, input);
+    } catch (err) {
+        console.error("Autocomplete fetch failed:", err);
+    }
 }
 
-function renderDropdown(results, input, wrapper) {
-    removeDropdown(wrapper);
+function renderDropdown(results, input) {
+    removeDropdown();
     if (results.length === 0) return;
+    const rect = input.getBoundingClientRect();
     const ul = document.createElement("ul");
     ul.className = "autocomplete-list";
+    ul.style.position = "fixed";
+    ul.style.top = rect.bottom + "px";
+    ul.style.left = rect.left + "px";
+    ul.style.width = rect.width + "px";
     for (const r of results) {
         const li = document.createElement("li");
         li.textContent = r.formatted;
         li.addEventListener("click", () => {
             input.value = r.formatted;
-            removeDropdown(wrapper);
+            removeDropdown();
         });
         ul.appendChild(li);
     }
-    wrapper.appendChild(ul);
+    document.body.appendChild(ul);
 }
 
-function removeDropdown(wrapper) {
-    const existing = wrapper.querySelector(".autocomplete-list");
-    if (existing) existing.remove();
+function removeDropdown() {
+    document.querySelectorAll(".autocomplete-list").forEach((el) => el.remove());
 }
 
 function addRow() {
