@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transit Commute Finder</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <h1>Transit Commute Finder</h1>
+            <p class="subtitle">Find home locations within commuting distance of all your destinations.</p>
+
+            <form id="destinations-form">
+                <div id="destinations-list">
+                    <div class="destination-row">
+                        <div class="autocomplete-wrapper">
+                            <input type="text" class="address-input" placeholder="Destination address" required autocomplete="off">
+                        </div>
+                        <div class="minutes-wrap">
+                            <input type="number" class="minutes-input" min="5" max="120" value="30" required>
+                            <span class="minutes-label">min</span>
+                        </div>
+                        <label class="bike-label"><input type="checkbox" class="bike-checkbox"> Bike</label>
+                        <button type="button" class="btn-remove" title="Remove" disabled>&times;</button>
+                    </div>
+                </div>
+
+                <button type="button" id="add-destination" class="btn-secondary">+ Add destination</button>
+
+                <button type="submit" id="submit-btn" class="btn-primary">
+                    <span class="btn-text">Find home zones</span>
+                    <span class="spinner hidden"></span>
+                </button>
+            </form>
+
+            <div id="status" class="status hidden"></div>
+        </aside>
+
+        <main class="map-container">
+            <div id="map"></div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>
